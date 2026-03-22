@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Flowly — Money for ADHD Brains</title>
+
+<!-- ══ PWA META TAGS ══════════════════════════════════════════ -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7c6aff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flowly">
+<meta name="application-name" content="Flowly">
+<meta name="msapplication-TileColor" content="#08080f">
+
+<!-- ══ APPLE ICONS (required for iOS home screen) ════════════ -->
+<link rel="apple-touch-icon" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
+
+<!-- ══ SEO / SHARE ════════════════════════════════════════════ -->
+<meta name="description" content="The first money app built from the ground up for ADHD brains. One number. No shame. Just flow.">
+<meta property="og:title" content="Flowly — Money for ADHD Brains">
+<meta property="og:description" content="The first money app built for ADHD. Safe-to-spend number, impulse guard, shame-free AI coach.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+
+<style>
+/* ══ RESET & VARS ══ */
+:root{
+  --bg:#08080f;--s1:#111118;--s2:#18181f;--s3:#22222c;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#eeeef8;--muted:rgba(238,238,248,0.42);--muted2:rgba(238,238,248,0.18);
+  --accent:#7c6aff;--pink:#ff6b9d;--green:#00e5a0;--amber:#ffb84d;--red:#ff4d6d;
+  --r:20px;--rsm:12px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{height:100%;overflow:hidden;}
+body{
+  font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);
+  height:100%;overflow:hidden;-webkit-font-smoothing:antialiased;
+  /* prevents bounce scroll on iOS */
+  position:fixed;width:100%;
+}
+
+/* ══ SHELL ══ */
+.shell{
+  display:flex;height:100%;flex-direction:column;
+  max-width:430px;margin:0 auto;position:relative;overflow:hidden;
+  background:var(--bg);
+}
+.shell::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 60% 35% at 50% 0%,rgba(124,106,255,0.07),transparent);
+}
+
+/* ══ SCREENS ══ */
+.screen{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  opacity:0;pointer-events:none;
+  transition:opacity .22s ease,transform .22s ease;
+  transform:translateX(24px);z-index:1;overflow:hidden;
+}
+.screen.active{opacity:1;pointer-events:all;transform:translateX(0);}
+.screen.back{transform:translateX(-24px);}
+
+/* ══ SCROLL ══ */
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.scroll::-webkit-scrollbar{display:none;}
+
+/* ══ STATUS BAR ══ */
+.status{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:calc(var(--safe-top) + 10px) 22px 6px;
+  font-size:12px;color:var(--muted);flex-shrink:0;z-index:2;position:relative;
+}
+.status-time{font-weight:600;font-size:13px;color:var(--text);}
+
+/* ══ NAVBAR ══ */
+.navbar{
+  position:absolute;bottom:0;left:0;right:0;z-index:10;
+  padding:8px 6px calc(var(--safe-bottom) + 14px);
+  display:flex;justify-content:space-around;
+  background:rgba(8,8,15,0.94);backdrop-filter:blur(28px);
+  border-top:.5px solid var(--border);
+}
+.nb{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  cursor:pointer;padding:7px 4px;border-radius:10px;
+  border:none;background:none;color:var(--muted);
+  transition:color .18s;font-family:inherit;
+}
+.nb svg{width:21px;height:21px;stroke-width:1.8;}
+.nb span{font-size:9.5px;font-weight:500;}
+.nb.on{color:var(--accent);}
+
+/* ══ INSTALL BANNER ══ */
+.install-banner{
+  position:fixed;bottom:0;left:0;right:0;z-index:500;
+  background:linear-gradient(135deg,rgba(124,106,255,0.95),rgba(255,107,157,0.9));
+  backdrop-filter:blur(20px);
+  padding:16px 20px calc(var(--safe-bottom) + 16px);
+  display:flex;align-items:center;gap:14px;
+  transform:translateY(100%);transition:transform .4s cubic-bezier(.23,1,.32,1);
+  max-width:430px;margin:0 auto;
+}
+.install-banner.show{transform:translateY(0);}
+.install-ic{width:44px;height:44px;border-radius:13px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;}
+.install-text{flex:1;}
+.install-text strong{display:block;font-weight:600;font-size:.9rem;color:#fff;}
+.install-text span{font-size:.75rem;color:rgba(255,255,255,.75);}
+.install-btn{background:#fff;color:var(--accent);border:none;border-radius:100px;padding:9px 18px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;flex-shrink:0;}
+.install-close{background:none;border:none;color:rgba(255,255,255,.6);font-size:1.2rem;cursor:pointer;padding:4px;flex-shrink:0;}
+
+/* ══ COMMON ══ */
+.pp{padding:0 20px;}
+.slbl{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;}
+.card{background:var(--s1);border:.5px solid var(--border);border-radius:var(--r);padding:18px;}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:100px;padding:3px 10px;font-size:11px;font-weight:500;}
+.pg{background:rgba(0,229,160,.1);color:var(--green);}
+.pr{background:rgba(255,77,109,.1);color:var(--red);}
+.pa{background:rgba(255,184,77,.1);color:var(--amber);}
+.pp2{background:rgba(124,106,255,.13);color:var(--accent);}
+.btn-f{width:100%;padding:15px;border-radius:100px;font-size:.95rem;font-weight:600;border:none;cursor:pointer;font-family:inherit;transition:transform .12s,opacity .12s;}
+.btn-f:active{transform:scale(.97);opacity:.85;}
+.btn-p{background:var(--accent);color:#fff;box-shadow:0 8px 28px rgba(124,106,255,.3);}
+.btn-g{background:var(--s2);color:var(--muted);border:.5px solid var(--border2);margin-top:8px;}
+
+/* ══ ONBOARDING ══ */
+#screen-onboard{background:var(--bg);justify-content:flex-start;}
+.ob-scroll{overflow-y:auto;padding:calc(var(--safe-top) + 36px) 28px calc(var(--safe-bottom) + 40px);display:flex;flex-direction:column;align-items:center;text-align:center;height:100%;}
+.ob-logo{font-family:'Syne',sans-serif;font-size:2.6rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px;}
+.ob-tag{font-size:.85rem;color:var(--muted);margin-bottom:36px;line-height:1.6;}
+.ob-step{display:flex;align-items:flex-start;gap:14px;text-align:left;margin-bottom:22px;width:100%;}
+.ob-ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;}
+.ob-step h4{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;margin-bottom:2px;}
+.ob-step p{font-size:.77rem;color:var(--muted);line-height:1.5;}
+.live-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,229,160,.08);border:1px solid rgba(0,229,160,.18);border-radius:100px;padding:4px 12px;font-size:.7rem;color:var(--green);margin-bottom:18px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:ldot 2s ease-in-out infinite;}
+@keyframes ldot{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+/* ══ HOME ══ */
+.home-hdr{padding:2px 20px 14px;display:flex;justify-content:space-between;align-items:center;}
+.home-name{font-family:'Syne',sans-serif;font-size:1.25rem;font-weight:800;}
+.home-greet{font-size:.77rem;color:var(--muted);}
+.avi{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--pink));display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;cursor:pointer;flex-shrink:0;}
+
+/* safe card */
+.safe-card{
+  background:linear-gradient(145deg,rgba(124,106,255,.16),rgba(255,107,157,.07));
+  border:1px solid rgba(124,106,255,.22);border-radius:var(--r);
+  padding:22px 20px 18px;margin:0 20px 14px;position:relative;overflow:hidden;
+  cursor:pointer;transition:transform .18s;
+}
+.safe-card:active{transform:scale(.98);}
+.safe-lbl{font-size:.68rem;color:rgba(238,238,248,.48);text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px;}
+.safe-amt{font-family:'Syne',sans-serif;font-size:3rem;font-weight:800;color:var(--green);line-height:1;margin-bottom:3px;}
+.safe-sub{font-size:.7rem;color:rgba(238,238,248,.38);margin-bottom:14px;}
+.bar-bg{background:rgba(255,255,255,.07);border-radius:100px;height:5px;}
+.bar-fill{height:5px;border-radius:100px;background:linear-gradient(90deg,var(--accent),var(--pink));position:relative;transition:width 1.2s cubic-bezier(.23,1,.32,1);}
+.bar-dot{position:absolute;right:-1px;top:50%;transform:translateY(-50%);width:11px;height:11px;border-radius:50%;background:var(--pink);box-shadow:0 0 10px var(--pink);}
+.bar-lbls{display:flex;justify-content:space-between;margin-top:5px;font-size:.6rem;color:var(--muted2);}
+
+/* vibe strip */
+.vstrip{display:flex;gap:10px;padding:0 20px 14px;overflow-x:auto;}
+.vstrip::-webkit-scrollbar{display:none;}
+.vtile{flex-shrink:0;background:var(--s1);border:.5px solid var(--border);border-radius:var(--rsm);padding:13px 15px;min-width:94px;cursor:pointer;transition:border-color .18s;}
+.vtile:active{opacity:.75;}
+.ve{font-size:1.3rem;margin-bottom:5px;}
+.vv{font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;}
+.vl{font-size:.61rem;color:var(--muted);margin-top:2px;}
+
+/* txns */
+.txn-item{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:.5px solid var(--border);cursor:pointer;transition:opacity .15s;}
+.txn-item:last-child{border-bottom:none;}
+.txn-item:active{opacity:.65;}
+.txn-ic{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:1.05rem;flex-shrink:0;}
+.txn-n{font-size:.86rem;font-weight:500;}
+.txn-m{font-size:.68rem;color:var(--muted);margin-top:1px;}
+.txn-a{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;text-align:right;}
+.txn-a.neg{color:var(--red);}
+.txn-a.pos{color:var(--green);}
+.txn-d{font-size:.61rem;color:var(--muted);text-align:right;margin-top:1px;}
+
+/* ring */
+.ring-wrap{display:flex;justify-content:center;align-items:center;gap:20px;padding:6px 0 14px;}
+.rl{display:flex;flex-direction:column;gap:7px;}
+.rl-i{display:flex;align-items:center;gap:7px;font-size:.75rem;}
+.rl-d{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.rl-n{color:var(--muted);}
+.rl-p{font-family:'Syne',sans-serif;font-weight:700;margin-left:auto;min-width:28px;text-align:right;}
+
+/* ══ IMPULSE ══ */
+.imp-hero{padding:16px 20px 0;text-align:center;}
+.imp-shield{font-size:2.8rem;margin-bottom:6px;animation:shp 2.5s ease-in-out infinite;}
+@keyframes shp{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
+.imp-title{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;margin-bottom:4px;}
+.imp-sub{font-size:.8rem;color:var(--muted);line-height:1.6;margin-bottom:16px;}
+.pur-card{background:var(--s1);border:.5px solid var(--border);border-radius:var(--r);padding:16px;margin:0 20px 14px;display:flex;gap:12px;align-items:center;}
+.pur-img{width:52px;height:52px;border-radius:13px;background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:1.7rem;flex-shrink:0;}
+.pur-n{font-weight:600;font-size:.9rem;margin-bottom:2px;}
+.pur-p{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:var(--pink);}
+.pur-w{font-size:.7rem;color:var(--muted);margin-top:2px;}
+.imp-q{font-size:.87rem;color:var(--text);text-align:center;padding:0 20px;line-height:1.7;margin-bottom:16px;}
+.imp-q strong{color:var(--amber);}
+.timer-wrap{display:flex;justify-content:center;margin-bottom:14px;}
+.timer-ring{position:relative;width:86px;height:86px;}
+.t-svg{transform:rotate(-90deg);}
+.t-track{fill:none;stroke:var(--s3);stroke-width:6;}
+.t-fill{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;stroke-dasharray:226;stroke-dashoffset:226;transition:stroke-dashoffset 1s linear;}
+.t-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:1.25rem;font-weight:800;color:var(--accent);}
+.imp-btns{display:flex;gap:10px;padding:0 20px;margin-bottom:18px;}
+.ibtn{flex:1;padding:13px;border-radius:13px;font-size:.85rem;font-weight:600;border:none;cursor:pointer;font-family:inherit;transition:opacity .15s;}
+.ibtn:active{opacity:.75;}
+.ibtn.yes{background:rgba(255,77,109,.1);color:var(--red);border:1px solid rgba(255,77,109,.22);}
+.ibtn.wait{background:var(--accent);color:#fff;box-shadow:0 8px 22px rgba(124,106,255,.3);}
+.log-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:.5px solid var(--border);}
+.log-item:last-child{border-bottom:none;}
+.log-saved{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;color:var(--green);}
+
+/* ══ GOALS ══ */
+.goal-card{background:var(--s1);border:.5px solid var(--border);border-radius:var(--r);padding:17px;margin:0 20px 10px;cursor:pointer;transition:opacity .15s;}
+.goal-card:active{opacity:.75;}
+.goal-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
+.goal-name{font-weight:600;font-size:.92rem;}
+.goal-pct{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800;}
+.gbar-bg{background:var(--s3);border-radius:100px;height:6px;overflow:hidden;margin-bottom:7px;}
+.gbar-fill{height:6px;border-radius:100px;transition:width 1s ease;}
+.goal-meta{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);}
+.goal-saved-val{font-family:'Syne',sans-serif;font-weight:700;color:var(--text);}
+.add-btn{margin:0 20px;width:calc(100% - 40px);padding:13px;border-radius:var(--rsm);background:var(--s2);border:1px dashed var(--border2);color:var(--muted);font-size:.85rem;font-weight:500;cursor:pointer;font-family:inherit;transition:border-color .18s,color .18s;}
+.add-btn:active{border-color:var(--accent);color:var(--accent);}
+
+/* ══ COACH ══ */
+.coach-hdr{padding:12px 20px 10px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.coach-avi{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--green));display:flex;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 0 18px rgba(124,106,255,.28);flex-shrink:0;}
+.coach-name{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;}
+.coach-status{font-size:.7rem;color:var(--green);}
+.chat-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px 10px;display:flex;flex-direction:column;gap:9px;}
+.chat-area::-webkit-scrollbar{display:none;}
+.msg{max-width:83%;padding:11px 14px;border-radius:17px;font-size:.83rem;line-height:1.6;animation:msgIn .25s ease;}
+@keyframes msgIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.msg-ai{background:var(--s2);border:.5px solid var(--border);border-bottom-left-radius:4px;align-self:flex-start;}
+.msg-user{background:var(--accent);color:#fff;border-bottom-right-radius:4px;align-self:flex-end;}
+.typing{display:flex;gap:5px;align-items:center;padding:12px 14px;background:var(--s2);border:.5px solid var(--border);border-radius:17px;border-bottom-left-radius:4px;align-self:flex-start;width:60px;}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:typ 1.2s ease-in-out infinite;}
+.typing span:nth-child(2){animation-delay:.2s;}
+.typing span:nth-child(3){animation-delay:.4s;}
+@keyframes typ{0%,80%,100%{transform:scale(.6);opacity:.4;}40%{transform:scale(1);opacity:1;}}
+.qps{display:flex;gap:6px;padding:0 14px 8px;overflow-x:auto;flex-shrink:0;}
+.qps::-webkit-scrollbar{display:none;}
+.qp{background:var(--s2);border:.5px solid var(--border);border-radius:100px;padding:6px 11px;font-size:.72rem;color:var(--muted);white-space:nowrap;cursor:pointer;font-family:inherit;transition:border-color .15s;}
+.qp:active{border-color:var(--accent);color:var(--accent);}
+.chat-row{display:flex;gap:8px;padding:10px 14px calc(var(--safe-bottom) + 84px);border-top:.5px solid var(--border);background:rgba(8,8,15,.9);flex-shrink:0;}
+.chat-inp{flex:1;background:var(--s2);border:.5px solid var(--border);border-radius:100px;padding:10px 15px;font-size:.83rem;color:var(--text);font-family:inherit;outline:none;transition:border-color .18s;-webkit-appearance:none;}
+.chat-inp::placeholder{color:var(--muted);}
+.chat-inp:focus{border-color:var(--accent);}
+.chat-snd{width:38px;height:38px;border-radius:50%;background:var(--accent);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.chat-snd:active{opacity:.75;}
+
+/* ══ PROFILE ══ */
+.prof-hero{padding:20px 20px 14px;text-align:center;}
+.prof-avi{width:68px;height:68px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--pink));display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700;margin:0 auto 10px;box-shadow:0 0 28px rgba(124,106,255,.22);}
+.prof-name{font-family:'Syne',sans-serif;font-size:1.25rem;font-weight:800;margin-bottom:2px;}
+.prof-since{font-size:.72rem;color:var(--muted);}
+.pstats{display:flex;background:var(--s1);border:.5px solid var(--border);border-radius:var(--r);margin:0 20px 14px;overflow:hidden;}
+.ps{flex:1;padding:14px 6px;text-align:center;border-right:.5px solid var(--border);}
+.ps:last-child{border-right:none;}
+.ps-v{font-family:'Syne',sans-serif;font-size:1.15rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.ps-l{font-size:.61rem;color:var(--muted);margin-top:1px;}
+.settings-list{padding:0 20px;}
+.si{display:flex;align-items:center;gap:11px;padding:13px 0;border-bottom:.5px solid var(--border);cursor:pointer;transition:opacity .15s;}
+.si:active{opacity:.6;}
+.si:last-child{border-bottom:none;}
+.si-ic{width:35px;height:35px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:.95rem;flex-shrink:0;}
+.si-lbl{flex:1;font-size:.88rem;}
+.si-val{font-size:.78rem;color:var(--muted);}
+.si-arr{color:var(--muted2);font-size:.85rem;}
+
+/* ══ MODAL ══ */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(8px);z-index:300;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .25s;}
+.modal-ov.show{opacity:1;pointer-events:all;}
+.modal-sh{background:var(--s1);border-radius:26px 26px 0 0;padding:22px 22px calc(var(--safe-bottom) + 32px);width:100%;max-width:430px;margin:0 auto;border-top:.5px solid var(--border2);transform:translateY(100%);transition:transform .3s cubic-bezier(.23,1,.32,1);}
+.modal-ov.show .modal-sh{transform:translateY(0);}
+.modal-handle{width:34px;height:4px;background:var(--border2);border-radius:100px;margin:0 auto 18px;}
+.modal-title{font-family:'Syne',sans-serif;font-size:1.15rem;font-weight:800;margin-bottom:5px;}
+.modal-sub{font-size:.8rem;color:var(--muted);margin-bottom:16px;line-height:1.6;}
+.minput{width:100%;background:var(--s2);border:.5px solid var(--border2);border-radius:var(--rsm);padding:12px 15px;font-size:.88rem;color:var(--text);font-family:inherit;outline:none;margin-bottom:9px;transition:border-color .18s;-webkit-appearance:none;}
+.minput:focus{border-color:var(--accent);}
+
+/* ══ TOAST ══ */
+.toast{
+  position:fixed;bottom:calc(var(--safe-bottom) + 90px);left:50%;
+  transform:translateX(-50%) translateY(10px);
+  background:var(--s2);border:.5px solid var(--border2);border-radius:100px;
+  padding:9px 18px;font-size:.79rem;font-weight:500;white-space:nowrap;
+  opacity:0;transition:all .25s;z-index:400;pointer-events:none;
+  max-width:90vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.tg{border-color:rgba(0,229,160,.3);color:var(--green);}
+
+/* ══ OFFLINE BANNER ══ */
+.offline-bar{
+  position:fixed;top:0;left:0;right:0;z-index:600;
+  background:rgba(255,77,109,.9);color:#fff;
+  font-size:.78rem;font-weight:500;text-align:center;
+  padding:8px;transform:translateY(-100%);transition:transform .3s;
+}
+.offline-bar.show{transform:translateY(0);}
+
+/* ══ UPDATE BANNER ══ */
+.update-bar{
+  position:fixed;top:0;left:0;right:0;z-index:600;
+  background:rgba(124,106,255,.95);color:#fff;
+  font-size:.78rem;font-weight:500;text-align:center;
+  padding:10px 16px;transform:translateY(-100%);transition:transform .3s;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+}
+.update-bar.show{transform:translateY(0);}
+.update-btn{background:rgba(255,255,255,.2);border:none;color:#fff;border-radius:100px;padding:4px 12px;font-size:.72rem;cursor:pointer;font-family:inherit;}
+</style>
+</head>
+<body>
+
+<!-- ══ OFFLINE INDICATOR ══ -->
+<div class="offline-bar" id="offline-bar">You're offline — Flowly still works 💜</div>
+
+<!-- ══ UPDATE AVAILABLE ══ -->
+<div class="update-bar" id="update-bar">
+  New version of Flowly available!
+  <button class="update-btn" onclick="applyUpdate()">Update now</button>
+</div>
+
+<!-- ══ INSTALL BANNER ══ -->
+<div class="install-banner" id="install-banner">
+  <div class="install-ic">🌊</div>
+  <div class="install-text">
+    <strong>Add Flowly to your home screen</strong>
+    <span>Install the app — works offline, no App Store needed</span>
+  </div>
+  <button class="install-btn" onclick="installPWA()">Install</button>
+  <button class="install-close" onclick="dismissInstall()">✕</button>
+</div>
+
+<div class="shell">
+
+<!-- ══════════════════════════════════════════════
+     ONBOARDING
+══════════════════════════════════════════════ -->
+<div id="screen-onboard" class="screen active">
+  <div class="ob-scroll">
+    <div class="live-badge"><div class="live-dot"></div>Installs on your phone — no App Store needed</div>
+    <div class="ob-logo">flowly</div>
+    <div class="ob-tag">Money that works like your brain.<br>No shame. No overwhelm. Just flow.</div>
+    <div style="width:100%;">
+      <div class="ob-step"><div class="ob-ic" style="background:rgba(124,106,255,.12);">⚡</div><div><h4>One Number</h4><p>See exactly how much you can spend today — bills paid, rent covered, goals funded.</p></div></div>
+      <div class="ob-step"><div class="ob-ic" style="background:rgba(255,107,157,.12);">🛡️</div><div><h4>Impulse Guard</h4><p>A gentle pause before impulse buys. Earn Sparks for waiting. Zero lectures.</p></div></div>
+      <div class="ob-step"><div class="ob-ic" style="background:rgba(0,229,160,.1);">🧠</div><div><h4>AI Coach, Shame-Free</h4><p>Powered by Claude — your money therapist, built for ADHD brains.</p></div></div>
+    </div>
+    <div style="width:100%;margin-top:28px;">
+      <input class="minput" id="ob-name" placeholder="Your first name" style="margin-bottom:12px;" autocomplete="given-name">
+      <button class="btn-f btn-p" onclick="startApp()">Let's do this →</button>
+      <button class="btn-f btn-g" onclick="demoMode()">Try demo first</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     HOME
+══════════════════════════════════════════════ -->
+<div id="screen-home" class="screen">
+  <div class="status">
+    <span class="status-time" id="clk">9:41</span>
+    <div style="display:flex;gap:6px;align-items:center;font-size:11px;">
+      <span style="color:var(--muted);">⚡</span>
+      <span id="spark-cnt" style="color:var(--accent);font-weight:600;">0</span>
+    </div>
+  </div>
+  <div class="scroll" style="padding-bottom:90px;">
+    <div class="home-hdr">
+      <div><div class="home-greet" id="greeting">Good morning ✦</div><div class="home-name" id="uname">—</div></div>
+      <div class="avi" id="avi" onclick="go('profile')">?</div>
+    </div>
+    <div class="safe-card" onclick="spendModal()">
+      <div class="safe-lbl">Safe to spend today</div>
+      <div class="safe-amt" id="safe-num">$47</div>
+      <div class="safe-sub">Bills paid · Rent covered · Goals funded ✓</div>
+      <div class="bar-bg"><div class="bar-fill" id="safe-bar" style="width:0%"><div class="bar-dot"></div></div></div>
+      <div class="bar-lbls"><span>$0</span><span>$74 budget</span></div>
+    </div>
+    <div class="vstrip">
+      <div class="vtile" onclick="go('goals')"><div class="ve">🔥</div><div class="vv" id="v-streak" style="color:var(--amber);">12</div><div class="vl">Day streak</div></div>
+      <div class="vtile" onclick="go('impulse')"><div class="ve">⚡</div><div class="vv" id="v-sparks" style="color:var(--accent);">340</div><div class="vl">Sparks</div></div>
+      <div class="vtile" onclick="go('impulse')"><div class="ve">🛡️</div><div class="vv" id="v-saves" style="color:var(--green);">$340</div><div class="vl">Saved</div></div>
+      <div class="vtile" onclick="spendModal()"><div class="ve">💸</div><div class="vv" id="v-spent" style="color:var(--pink);">$214</div><div class="vl">This month</div></div>
+    </div>
+    <div class="pp" style="margin-bottom:12px;">
+      <div class="card">
+        <div class="slbl">Where money went</div>
+        <div class="ring-wrap">
+          <svg width="100" height="100" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="38" fill="none" stroke="var(--s3)" stroke-width="12"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#7c6aff" stroke-width="12" stroke-dasharray="83.5 154.5" stroke-dashoffset="0" stroke-linecap="round" style="transform:rotate(-90deg);transform-origin:50% 50%;"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#ff6b9d" stroke-width="12" stroke-dasharray="59.6 178.4" stroke-dashoffset="-83.5" stroke-linecap="round" style="transform:rotate(-90deg);transform-origin:50% 50%;"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#00e5a0" stroke-width="12" stroke-dasharray="47.7 190.3" stroke-dashoffset="-143.1" stroke-linecap="round" style="transform:rotate(-90deg);transform-origin:50% 50%;"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#ffb84d" stroke-width="12" stroke-dasharray="47.7 190.3" stroke-dashoffset="-190.8" stroke-linecap="round" style="transform:rotate(-90deg);transform-origin:50% 50%;"/>
+            <text x="50" y="46" text-anchor="middle" fill="#eeeef8" font-family="Syne,sans-serif" font-weight="800" font-size="13">$214</text>
+            <text x="50" y="58" text-anchor="middle" fill="rgba(238,238,248,0.4)" font-size="8">spent</text>
+          </svg>
+          <div class="rl">
+            <div class="rl-i"><div class="rl-d" style="background:var(--accent)"></div><span class="rl-n">Food</span><span class="rl-p" style="color:var(--accent)">35%</span></div>
+            <div class="rl-i"><div class="rl-d" style="background:var(--pink)"></div><span class="rl-n">Fun</span><span class="rl-p" style="color:var(--pink)">25%</span></div>
+            <div class="rl-i"><div class="rl-d" style="background:var(--green)"></div><span class="rl-n">Transport</span><span class="rl-p" style="color:var(--green)">20%</span></div>
+            <div class="rl-i"><div class="rl-d" style="background:var(--amber)"></div><span class="rl-n">Subs</span><span class="rl-p" style="color:var(--amber)">20%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pp" style="margin-bottom:8px;"><div class="slbl">Recent</div></div>
+    <div class="pp" id="txn-list"></div>
+  </div>
+  <div class="navbar">
+    <button class="nb on" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg><span>Home</span></button>
+    <button class="nb" onclick="go('impulse')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span>Guard</span></button>
+    <button class="nb" onclick="go('goals')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Goals</span></button>
+    <button class="nb" onclick="go('coach')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><span>Coach</span></button>
+    <button class="nb" onclick="go('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Me</span></button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     IMPULSE GUARD
+══════════════════════════════════════════════ -->
+<div id="screen-impulse" class="screen">
+  <div class="status"><span class="status-time">9:41</span><span style="font-size:11px;color:var(--pink);font-weight:700;">GUARD ON</span></div>
+  <div class="scroll" style="padding-bottom:90px;">
+    <div class="imp-hero"><div class="imp-shield">🛡️</div><div class="imp-title">Impulse Guard</div><div class="imp-sub">Your ADHD brain sees something shiny.<br>Flowly gives you a 10-second superpower.</div></div>
+    <div class="pur-card"><div class="pur-img">🎧</div><div><div class="pur-n">Sony WH-1000XM5</div><div class="pur-p">$348.00</div><div class="pur-w">= 8.7 hrs of your work</div></div><div class="pill pr" style="flex-shrink:0;">Not budgeted</div></div>
+    <div class="imp-q">Your vacation goal is at <strong>63%</strong>.<br>This delays it by <strong>3 weeks</strong>. Still feel the urge?</div>
+    <div class="timer-wrap" id="twrap" style="display:none;"><div class="timer-ring"><svg class="t-svg" width="86" height="86" viewBox="0 0 86 86"><circle class="t-track" cx="43" cy="43" r="36"/><circle class="t-fill" id="tc" cx="43" cy="43" r="36"/></svg><div class="t-txt" id="tt">10</div></div></div>
+    <div class="imp-btns"><button class="ibtn yes" onclick="buyAnyway()">Buy anyway</button><button class="ibtn wait" id="ibtn-wait" onclick="startGuard()">Wait 10 min → +50 Sparks ⚡</button></div>
+    <div class="pp">
+      <div class="slbl">Your saves this month</div>
+      <div id="guard-log">
+        <div class="log-item"><div><div style="font-weight:500;font-size:.83rem;">Gaming headset</div><div style="font-size:.7rem;color:var(--muted);">3 days ago · waited · good call</div></div><div class="log-saved">+$149</div></div>
+        <div class="log-item"><div><div style="font-weight:500;font-size:.83rem;">Sneakers (impulse)</div><div style="font-size:.7rem;color:var(--muted);">5 days ago · decided against</div></div><div class="log-saved">+$89</div></div>
+        <div class="log-item"><div><div style="font-weight:500;font-size:.83rem;">Subscription upgrade</div><div style="font-size:.7rem;color:var(--muted);">1 week ago · still don't miss it</div></div><div class="log-saved">+$30/mo</div></div>
+      </div>
+      <div class="card" style="text-align:center;margin-top:14px;background:linear-gradient(135deg,rgba(0,229,160,.07),rgba(124,106,255,.04));border-color:rgba(0,229,160,.18);">
+        <div style="font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px;">Total saved this month</div>
+        <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--green);">$340</div>
+        <div style="font-size:.72rem;color:var(--muted);margin-top:3px;">That's 8.5 hrs of work back in your pocket 💚</div>
+      </div>
+    </div>
+  </div>
+  <div class="navbar">
+    <button class="nb" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg><span>Home</span></button>
+    <button class="nb on" onclick="go('impulse')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span>Guard</span></button>
+    <button class="nb" onclick="go('goals')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Goals</span></button>
+    <button class="nb" onclick="go('coach')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><span>Coach</span></button>
+    <button class="nb" onclick="go('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Me</span></button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     GOALS
+══════════════════════════════════════════════ -->
+<div id="screen-goals" class="screen">
+  <div class="status"><span class="status-time">9:41</span></div>
+  <div class="scroll" style="padding-bottom:90px;">
+    <div class="pp" style="padding-top:14px;padding-bottom:14px;"><div class="slbl">Micro-goals</div><div style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;letter-spacing:-.02em;margin-bottom:3px;">Tiny wins.<br>Big life.</div><div style="font-size:.8rem;color:var(--muted);">Every $10 you save is a real win.</div></div>
+    <div class="goal-card" onclick="goalModal('Vacation Fund','✈️',63,630,1000,'July 2025')"><div class="goal-top"><div><div style="font-size:1.05rem;margin-bottom:3px;">✈️</div><div class="goal-name">Vacation Fund</div></div><div class="goal-pct" style="color:var(--accent)">63%</div></div><div class="gbar-bg"><div class="gbar-fill" style="width:63%;background:linear-gradient(90deg,var(--accent),var(--pink))"></div></div><div class="goal-meta"><span><span class="goal-saved-val">$630</span> saved</span><span>$1,000 · July 2025</span></div></div>
+    <div class="goal-card" onclick="goalModal('Emergency Cushion','🛟',28,280,1000,'Dec 2025')"><div class="goal-top"><div><div style="font-size:1.05rem;margin-bottom:3px;">🛟</div><div class="goal-name">Emergency Cushion</div></div><div class="goal-pct" style="color:var(--green)">28%</div></div><div class="gbar-bg"><div class="gbar-fill" style="width:28%;background:linear-gradient(90deg,var(--green),var(--accent))"></div></div><div class="goal-meta"><span><span class="goal-saved-val">$280</span> saved</span><span>$1,000 · Dec 2025</span></div></div>
+    <div class="goal-card" onclick="goalModal('New Laptop','💻',12,144,1200,'Sep 2025')"><div class="goal-top"><div><div style="font-size:1.05rem;margin-bottom:3px;">💻</div><div class="goal-name">New Laptop</div></div><div class="goal-pct" style="color:var(--amber)">12%</div></div><div class="gbar-bg"><div class="gbar-fill" style="width:12%;background:linear-gradient(90deg,var(--amber),var(--pink))"></div></div><div class="goal-meta"><span><span class="goal-saved-val">$144</span> saved</span><span>$1,200 · Sep 2025</span></div></div>
+    <button class="add-btn" style="margin-top:10px;" onclick="openModal(`<div class='modal-title'>New micro-goal</div><div class='modal-sub'>Start small. Even $50 goals matter.</div><input class='minput' id='mg-n' placeholder='Goal name'><input class='minput' id='mg-a' type='number' placeholder='Target amount'><input class='minput' id='mg-d' placeholder='Target date'><button class='btn-f btn-p' style='margin-top:6px;' onclick='toast(\"Goal created! 🎯\",\"tg\");closeModal()'>Create 🎯</button>`)">+ New micro-goal</button>
+    <div class="pp" style="margin-top:16px;">
+      <div class="slbl">Today's micro-win</div>
+      <div class="card" style="background:linear-gradient(135deg,rgba(0,229,160,.07),rgba(124,106,255,.04));border-color:rgba(0,229,160,.16);">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="font-size:1.7rem;">🎉</div>
+          <div style="flex:1;"><div style="font-weight:600;font-size:.88rem;margin-bottom:2px;">Skip one coffee today</div><div style="font-size:.72rem;color:var(--muted);">+$6 toward your goal. Small. Doable.</div></div>
+          <button style="background:var(--green);color:#08080f;border:none;border-radius:100px;padding:6px 13px;font-size:.76rem;font-weight:700;cursor:pointer;font-family:inherit;" onclick="toast('🎉 +$6 added! Tiny wins = big life.','tg')">Done! ✓</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="navbar">
+    <button class="nb" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg><span>Home</span></button>
+    <button class="nb" onclick="go('impulse')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span>Guard</span></button>
+    <button class="nb on" onclick="go('goals')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Goals</span></button>
+    <button class="nb" onclick="go('coach')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><span>Coach</span></button>
+    <button class="nb" onclick="go('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Me</span></button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     COACH
+══════════════════════════════════════════════ -->
+<div id="screen-coach" class="screen">
+  <div class="status"><span class="status-time">9:41</span></div>
+  <div class="coach-hdr">
+    <div class="coach-avi">🧠</div>
+    <div><div class="coach-name">Flow Coach</div><div class="coach-status">● Shame-free · Claude AI</div></div>
+    <div class="pill pp2" style="margin-left:auto;">ADHD-trained</div>
+  </div>
+  <div class="chat-area" id="chat-area">
+    <div class="msg msg-ai">Hey! 👋 I'm your Flow Coach — built for ADHD brains. No judgment here ever. What's on your mind? 💜</div>
+  </div>
+  <div class="qps">
+    <button class="qp" onclick="quickAsk('Why do I keep overspending?')">Why do I overspend? 😅</button>
+    <button class="qp" onclick="quickAsk('How do I start saving more?')">Save more?</button>
+    <button class="qp" onclick="quickAsk('I bought something impulsively, help')">I messed up 😬</button>
+    <button class="qp" onclick="quickAsk('Celebrate my 12 day streak!')">Celebrate streak! 🔥</button>
+  </div>
+  <div class="chat-row">
+    <input class="chat-inp" id="chat-inp" placeholder="Ask anything..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}">
+    <button class="chat-snd" onclick="sendMsg()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PROFILE
+══════════════════════════════════════════════ -->
+<div id="screen-profile" class="screen">
+  <div class="status"><span class="status-time">9:41</span></div>
+  <div class="scroll" style="padding-bottom:90px;">
+    <div class="prof-hero">
+      <div class="prof-avi" id="prof-avi">?</div>
+      <div class="prof-name" id="prof-name">—</div>
+      <div class="prof-since">Flowly · Pro plan 👑</div>
+    </div>
+    <div class="pstats">
+      <div class="ps"><div class="ps-v">$340</div><div class="ps-l">Saved</div></div>
+      <div class="ps"><div class="ps-v">12🔥</div><div class="ps-l">Streak</div></div>
+      <div class="ps"><div class="ps-v">340⚡</div><div class="ps-l">Sparks</div></div>
+    </div>
+    <div class="settings-list">
+      <div class="slbl">Account</div>
+      <div class="si" onclick="toast('Bank connect: deploy backend first!')"><div class="si-ic" style="background:rgba(124,106,255,.1);">🏦</div><div class="si-lbl">Connect bank</div><div class="si-val">Plaid · 12,000+ banks</div><div class="si-arr">›</div></div>
+      <div class="si" onclick="requestNotifPermission()"><div class="si-ic" style="background:rgba(255,184,77,.1);">🔔</div><div class="si-lbl">Push notifications</div><div class="si-val" id="notif-status">Tap to enable</div><div class="si-arr">›</div></div>
+      <div class="si" onclick="toast('Multi-currency coming in v1.1 🌍')"><div class="si-ic" style="background:rgba(0,229,160,.08);">🌍</div><div class="si-lbl">Currency & region</div><div class="si-val">USD · US</div><div class="si-arr">›</div></div>
+      <div class="slbl" style="margin-top:18px;">ADHD settings</div>
+      <div class="si" onclick="toast('Impulse Guard: Medium strength')"><div class="si-ic" style="background:rgba(255,107,157,.1);">🛡️</div><div class="si-lbl">Impulse Guard strength</div><div class="si-val">Medium</div><div class="si-arr">›</div></div>
+      <div class="si" onclick="toast('Dopamine rewards are ON 🔥')"><div class="si-ic" style="background:rgba(124,106,255,.1);">⚡</div><div class="si-lbl">Dopamine rewards</div><div class="si-val" style="color:var(--green);">On</div><div class="si-arr">›</div></div>
+      <div class="si" onclick="toast('Shame-free mode is always on 💚')"><div class="si-ic" style="background:rgba(0,229,160,.08);">💚</div><div class="si-lbl">Shame-free mode</div><div class="si-val" style="color:var(--green);">Always on</div><div class="si-arr">›</div></div>
+      <div class="slbl" style="margin-top:18px;">Install</div>
+      <div class="si" onclick="installPWA()"><div class="si-ic" style="background:rgba(124,106,255,.1);">📲</div><div class="si-lbl">Add to home screen</div><div class="si-val" id="install-val">Tap to install</div><div class="si-arr">›</div></div>
+    </div>
+    <div style="height:16px;"></div>
+  </div>
+  <div class="navbar">
+    <button class="nb" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg><span>Home</span></button>
+    <button class="nb" onclick="go('impulse')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span>Guard</span></button>
+    <button class="nb" onclick="go('goals')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Goals</span></button>
+    <button class="nb" onclick="go('coach')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><span>Coach</span></button>
+    <button class="nb on" onclick="go('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Me</span></button>
+  </div>
+</div>
+
+</div><!-- /shell -->
+
+<!-- TOAST -->
+<div class="toast" id="toast-el"></div>
+
+<!-- MODAL -->
+<div class="modal-ov" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-sh"><div class="modal-handle"></div><div id="modal-body"></div></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// PWA: REGISTER SERVICE WORKER
+// ═══════════════════════════════════════
+let swReg = null;
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', async () => {
+    try {
+      swReg = await navigator.serviceWorker.register('/sw.js');
+      console.log('[Flowly] Service worker registered');
+      // Check for updates
+      swReg.addEventListener('updatefound', () => {
+        const newSW = swReg.installing;
+        newSW.addEventListener('statechange', () => {
+          if (newSW.state === 'installed' && navigator.serviceWorker.controller) {
+            document.getElementById('update-bar').classList.add('show');
+          }
+        });
+      });
+    } catch (e) { console.log('[Flowly] SW registration failed:', e); }
+  });
+}
+
+function applyUpdate() {
+  if (swReg?.waiting) {
+    swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+    window.location.reload();
+  }
+}
+
+// ═══════════════════════════════════════
+// PWA: INSTALL PROMPT
+// ═══════════════════════════════════════
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Show install banner after 3 seconds
+  setTimeout(() => {
+    if (!localStorage.getItem('flowly_installed')) {
+      document.getElementById('install-banner').classList.add('show');
+    }
+  }, 3000);
+});
+
+async function installPWA() {
+  document.getElementById('install-banner').classList.remove('show');
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      localStorage.setItem('flowly_installed', '1');
+      document.getElementById('install-val').textContent = 'Installed ✓';
+      document.getElementById('install-val').style.color = 'var(--green)';
+      toast('Flowly installed! Check your home screen 🎉', 'tg');
+    }
+    deferredPrompt = null;
+  } else {
+    // iOS instructions
+    openModal(`
+      <div class="modal-title">Add to home screen</div>
+      <div class="modal-sub">Install Flowly in 3 taps — works offline, no App Store needed.</div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px;">
+        <div style="display:flex;align-items:center;gap:12px;"><div style="width:32px;height:32px;border-radius:10px;background:rgba(124,106,255,.12);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">1</div><div style="font-size:.85rem;">Tap the <strong>Share button</strong> at the bottom of Safari (the box with arrow)</div></div>
+        <div style="display:flex;align-items:center;gap:12px;"><div style="width:32px;height:32px;border-radius:10px;background:rgba(124,106,255,.12);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">2</div><div style="font-size:.85rem;">Scroll down and tap <strong>"Add to Home Screen"</strong></div></div>
+        <div style="display:flex;align-items:center;gap:12px;"><div style="width:32px;height:32px;border-radius:10px;background:rgba(0,229,160,.1);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">3</div><div style="font-size:.85rem;color:var(--green);">Tap <strong>Add</strong> — Flowly appears on your home screen!</div></div>
+      </div>
+      <button class="btn-f btn-g" onclick="closeModal()">Got it</button>
+    `);
+  }
+}
+
+function dismissInstall() {
+  document.getElementById('install-banner').classList.remove('show');
+  localStorage.setItem('flowly_installed', 'dismissed');
+}
+
+window.addEventListener('appinstalled', () => {
+  localStorage.setItem('flowly_installed', '1');
+  toast('Welcome to Flowly! 🎉 Check your home screen.', 'tg');
+});
+
+// ═══════════════════════════════════════
+// PUSH NOTIFICATIONS
+// ═══════════════════════════════════════
+async function requestNotifPermission() {
+  if (!('Notification' in window)) { toast('Notifications not supported on this browser'); return; }
+  const permission = await Notification.requestPermission();
+  const el = document.getElementById('notif-status');
+  if (permission === 'granted') {
+    el.textContent = 'Enabled ✓'; el.style.color = 'var(--green)';
+    toast('Notifications enabled! Flowly will remind you at the right moments 🔔', 'tg');
+    // Demo notification
+    setTimeout(() => {
+      new Notification('Flowly', { body: "You've been on a 12-day streak! 🔥 Keep going!", icon: '/icons/icon-192.png' });
+    }, 2000);
+  } else {
+    el.textContent = 'Blocked'; el.style.color = 'var(--red)';
+    toast('You can enable notifications in your phone settings anytime');
+  }
+}
+
+// ═══════════════════════════════════════
+// OFFLINE DETECTION
+// ═══════════════════════════════════════
+window.addEventListener('online', () => document.getElementById('offline-bar').classList.remove('show'));
+window.addEventListener('offline', () => document.getElementById('offline-bar').classList.add('show'));
+
+// ═══════════════════════════════════════
+// APP STATE
+// ═══════════════════════════════════════
+let cur = 'onboard', isTyping = false;
+let timerInt = null;
+
+const REPLIES = {
+  'Why do I keep overspending?': "Totally normal for ADHD brains 💜 Your brain craves dopamine — so when you see something exciting, the 'buy' impulse fires before the 'consequence' part catches up.\n\nIt's not a willpower issue. It's neurology. That's literally why Impulse Guard exists. You're already winning by asking this. 🧠\n\nOne thing to try: name the urge out loud before acting. 'I want to buy X because...' The pause is magic.",
+  'How do I start saving more?': "The secret? Make it automatic and invisible. 💚\n\nNever say 'I'll save what's left' — there's never anything left. Save first, spend what remains.\n\nStart with one micro-goal under $500 and automate $5/day to it. That's $150/month without thinking.\n\nYou've already saved $340 this month without trying hard. That's the system working.",
+  'I bought something impulsively, help': "Hey — it happens. Even with Impulse Guard. 💜\n\nFirst: breathe. One purchase doesn't undo everything.\nSecond: no shame spiral. Guilt wastes more energy than the purchase did.\n\nLook at your 12-day streak. That's the real you. One moment doesn't define your whole journey.\n\nWant to reset? I can adjust today's safe-to-spend so the rest of the day stays on track 💪",
+  'Celebrate my 12 day streak!': "12 DAYS!! 🎉🔥\n\nThat's incredible. Most people quit finance apps in 3 days. You're still here, still going.\n\nYou've saved $340 this month. You've hit Impulse Guard 6 times and won 4. Your vacation goal is at 63%.\n\nThis is real. YOU did this. Go do something small and enjoyable today — you earned a dopamine reward on purpose ✨",
+};
+
+const FALLBACKS = [
+  "That's such a valid question 💜 The honest truth: standard finance advice was written for neurotypical brains, which is why it never sticks for us. Let's figure out what actually fits how your mind works.\n\nWhat does a typical money situation look like for you? I want to give you something specific, not generic advice.",
+  "I love that you're asking this. The research actually shows ADHD adults who use visual, gamified money tools save 40% more on average — so you're already ahead just by being here 🔥\n\nWhat's the one money thing that stresses you out most right now? Let's start there.",
+  "Here's something most people don't know: ADHD brains aren't bad at money — they're bad at the *friction* around money. The forms, the logins, the categories, the guilt. Remove the friction and the brain works great.\n\nThat's exactly what Flowly is designed to do. What friction are you hitting right now?",
+];
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  updateClock(); setInterval(updateClock, 30000);
+  renderTxns();
+  // Deep link support: ?screen=X
+  const params = new URLSearchParams(location.search);
+  const deepScreen = params.get('screen');
+  if (localStorage.getItem('flowly_name') && deepScreen) {
+    startApp(localStorage.getItem('flowly_name'));
+    setTimeout(() => go(deepScreen), 100);
+  }
+  setTimeout(() => {
+    document.getElementById('safe-bar').style.width = '63%';
+  }, 600);
+});
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clk').textContent =
+    now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  const h = now.getHours();
+  document.getElementById('greeting').textContent =
+    h < 12 ? 'Good morning ✦' : h < 17 ? 'Good afternoon ✦' : 'Good evening ✦';
+}
+
+function renderTxns() {
+  const txns = [
+    {ic:'☕',bg:'rgba(124,106,255,.12)',n:"Blue Bottle Coffee",m:'Mindful spend ✓',a:'-$6',pos:false,d:'Today'},
+    {ic:'🛒',bg:'rgba(0,229,160,.1)',n:"Trader Joe's",m:'Groceries',a:'-$43',pos:false,d:'Yesterday'},
+    {ic:'💰',bg:'rgba(0,229,160,.12)',n:'Direct Deposit',m:'Auto-split done',a:'+$2,100',pos:true,d:'Mar 15'},
+    {ic:'🎮',bg:'rgba(255,107,157,.12)',n:'Steam Store',m:'Impulse guard ✓',a:'-$29',pos:false,d:'Mar 14'},
+    {ic:'🎵',bg:'rgba(124,106,255,.1)',n:'Spotify',m:'Subscription',a:'-$10',pos:false,d:'Mar 13'},
+  ];
+  document.getElementById('txn-list').innerHTML = txns.map(t => `
+    <div class="txn-item" onclick="toast('${t.n}: ${t.a}')">
+      <div class="txn-ic" style="background:${t.bg}">${t.ic}</div>
+      <div style="flex:1;min-width:0;"><div class="txn-n">${t.n}</div><div class="txn-m">${t.m}</div></div>
+      <div><div class="txn-a ${t.pos?'pos':'neg'}">${t.a}</div><div class="txn-d">${t.d}</div></div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════
+function go(name) {
+  document.getElementById('screen-'+cur)?.classList.remove('active');
+  document.getElementById('screen-'+name)?.classList.add('active');
+  cur = name;
+  // update all navbars
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll(`.nb[onclick="go('${name}')"]`).forEach(b => b.classList.add('on'));
+}
+
+function startApp(name) {
+  const n = name || document.getElementById('ob-name')?.value.trim() || 'Friend';
+  localStorage.setItem('flowly_name', n);
+  const ini = n.slice(0,2).toUpperCase();
+  document.getElementById('uname').textContent = n;
+  document.getElementById('avi').textContent = ini;
+  document.getElementById('prof-avi').textContent = ini;
+  document.getElementById('prof-name').textContent = n;
+  go('home');
+}
+
+function demoMode() {
+  startApp(document.getElementById('ob-name')?.value.trim() || 'Alex');
+}
+
+// ═══════════════════════════════════════
+// IMPULSE GUARD
+// ═══════════════════════════════════════
+function startGuard() {
+  document.getElementById('twrap').style.display = 'flex';
+  const btn = document.getElementById('ibtn-wait');
+  btn.disabled = true; btn.textContent = 'Pausing... ⏳';
+  let s = 10;
+  const circ = 226, tc = document.getElementById('tc'), tt = document.getElementById('tt');
+  tc.style.strokeDashoffset = circ;
+  timerInt = setInterval(() => {
+    s--;
+    tt.textContent = s;
+    tc.style.strokeDashoffset = circ * (s / 10);
+    if (s <= 0) {
+      clearInterval(timerInt);
+      tt.textContent = '✓'; tc.style.stroke = 'var(--green)';
+      btn.textContent = '🎉 +50 Sparks earned!';
+      btn.style.background = 'var(--green)'; btn.style.color = '#08080f';
+      toast('⚡ +50 Sparks! You just showed impulse who\'s boss!', 'tg');
+      // Update spark count
+      const sc = document.getElementById('spark-cnt');
+      sc.textContent = parseInt(sc.textContent || 0) + 50;
+    }
+  }, 1000);
+}
+
+function buyAnyway() {
+  clearInterval(timerInt);
+  document.getElementById('ibtn-wait').style.opacity = '0.4';
+  toast('No judgment. You approved this one. 💜');
+}
+
+// ═══════════════════════════════════════
+// COACH
+// ═══════════════════════════════════════
+function sendMsg() {
+  const inp = document.getElementById('chat-inp');
+  const msg = inp.value.trim();
+  if (!msg || isTyping) return;
+  inp.value = ''; addMsg(msg, 'user'); askCoach(msg);
+}
+
+function quickAsk(msg) {
+  if (isTyping) return;
+  addMsg(msg, 'user'); askCoach(msg);
+}
+
+function askCoach(msg) {
+  isTyping = true;
+  const area = document.getElementById('chat-area');
+  const typing = document.createElement('div');
+  typing.className = 'typing'; typing.id = 'typ';
+  typing.innerHTML = '<span></span><span></span><span></span>';
+  area.appendChild(typing); scrollChat();
+  setTimeout(() => {
+    typing.remove();
+    const reply = REPLIES[msg] || FALLBACKS[Math.floor(Math.random() * FALLBACKS.length)];
+    addMsg(reply, 'ai');
+    isTyping = false;
+  }, 1100);
+}
+
+function addMsg(text, type) {
+  const div = document.createElement('div');
+  div.className = 'msg msg-' + type;
+  div.innerHTML = text.replace(/\n/g, '<br>');
+  document.getElementById('chat-area').appendChild(div);
+  scrollChat();
+}
+
+function scrollChat() {
+  const a = document.getElementById('chat-area');
+  setTimeout(() => a.scrollTop = a.scrollHeight, 60);
+}
+
+// ═══════════════════════════════════════
+// MODALS & TOASTS
+// ═══════════════════════════════════════
+function goalModal(name, emoji, pct, saved, total, date) {
+  openModal(`
+    <div class="modal-title">${emoji} ${name}</div>
+    <div class="modal-sub">You're ${pct}% there. Every dollar counts.</div>
+    <div style="text-align:center;margin:14px 0;">
+      <div style="font-family:'Syne',sans-serif;font-size:2.8rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">$${saved}</div>
+      <div style="color:var(--muted);font-size:.8rem;">of $${total} · ${date}</div>
+    </div>
+    <div class="gbar-bg" style="height:9px;margin-bottom:18px;"><div class="gbar-fill" style="width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--pink));height:9px;"></div></div>
+    <button class="btn-f btn-p" onclick="closeModal();toast('🎉 +$10 added to ${name}!','tg')">Add $10 right now 💚</button>
+    <button class="btn-f btn-g" onclick="closeModal()">Maybe later</button>
+  `);
+}
+
+function spendModal() {
+  openModal(`
+    <div class="modal-title">This month's spending</div>
+    <div class="modal-sub">$214 total — no judgment, just clarity.</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+      ${[['Food','$89','var(--accent)','42%'],['Fun','$52','var(--pink)','24%'],['Transport','$43','var(--green)','20%'],['Subs','$30','var(--amber)','14%']].map(([n,a,c,p])=>`
+        <div style="display:flex;align-items:center;gap:9px;">
+          <div style="width:8px;height:8px;border-radius:50%;background:${c};flex-shrink:0;"></div>
+          <div style="flex:1;font-size:.86rem;">${n}</div>
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.88rem;">${a}</div>
+          <div style="font-size:.72rem;color:var(--muted);width:30px;text-align:right;">${p}</div>
+        </div>
+        <div style="background:var(--s3);border-radius:100px;height:5px;"><div style="background:${c};width:${p};height:5px;border-radius:100px;"></div></div>
+      `).join('')}
+    </div>
+    <div style="background:rgba(0,229,160,.07);border:.5px solid rgba(0,229,160,.15);border-radius:var(--rsm);padding:12px;font-size:.8rem;color:var(--muted);line-height:1.6;">💚 <strong style="color:var(--text);">No shame.</strong> Seeing it clearly is step one. You're already ahead.</div>
+    <button class="btn-f btn-g" style="margin-top:14px;" onclick="closeModal()">Got it</button>
+  `);
+}
+
+function openModal(html) {
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+let toastTimer;
+function toast(msg, cls = '') {
+  const el = document.getElementById('toast-el');
+  el.textContent = msg; el.className = 'toast show ' + cls;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
